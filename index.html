@@ -304,6 +304,10 @@
             opacity: 0;
             transform: translateY(-10px);
             transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            padding: 0 20px;
+            max-width: 90%;
+            margin-left: auto;
+            margin-right: auto;
         }
 
         .playful-comment.show {
@@ -317,6 +321,9 @@
             flex-wrap: wrap;
             justify-content: center;
             position: relative;
+            min-height: 100px;
+            width: 100%;
+            padding: 0 20px;
         }
 
         .proposal-btn {
@@ -331,6 +338,11 @@
             letter-spacing: 0.05em;
             box-shadow: 0 8px 25px var(--shadow);
             position: relative;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .btn-yes {
@@ -560,48 +572,47 @@
         <div class="gallery-grid">
             <div class="photo-card">
                 <div class="photo-placeholder">
-                    <img src="images/photo1.jpg" alt="Memory 1">
-                    
+                    <img src="images/photo1.jpg" alt="Our Memory">
                 </div>
             </div>
             <div class="photo-card">
                 <div class="photo-placeholder">
-                    <img src="images/photo2.jpg" alt="Memory 2">
+                    <img src="images/photo2.jpg" alt="Our Memory">
                 </div>
             </div>
             <div class="photo-card">
                 <div class="photo-placeholder">
-                    <img src="images/photo3.jpg" alt="Memory 3">
+                    <img src="images/photo3.jpg" alt="Our Memory">
                 </div>
             </div>
             <div class="photo-card">
                 <div class="photo-placeholder">
-                    <img src="images/photo4.jpg" alt="Memory 4">
+                    <img src="images/photo4.jpg" alt="Our Memory">
                 </div>
             </div>
             <div class="photo-card">
                 <div class="photo-placeholder">
-                    <img src="images/photo5.jpg" alt="Memory 5">
+                    <img src="images/photo5.jpg" alt="Our Memory">
                 </div>
             </div>
             <div class="photo-card">
                 <div class="photo-placeholder">
-                    <img src="images/photo6.jpg" alt="Memory 6">
+                    <img src="images/photo6.jpg" alt="Our Memory">
                 </div>
             </div>
             <div class="photo-card">
                 <div class="photo-placeholder">
-                    <img src="images/photo7.jpg" alt="Memory 7">
+                    <img src="images/photo7.jpg" alt="Our Memory">
                 </div>
             </div>
             <div class="photo-card">
                 <div class="photo-placeholder">
-                    <img src="images/photo8.jpg" alt="Memory 8"> 
+                    <img src="images/photo8.jpg" alt="Our Memory">
                 </div>
             </div>
             <div class="photo-card">
                 <div class="photo-placeholder">
-                    <img src="images/photo9.jpg" alt="Memory 9"> 
+                    <img src="images/photo9.jpg" alt="Our Memory">
                 </div>
             </div>
         </div>
@@ -656,10 +667,11 @@
             isPlaying = !isPlaying;
         });
 
-        // No Button - Playful Avoidance with Comments
+        // No Button - Playful Avoidance with Comments (Mobile & Desktop Support)
         const noBtn = document.getElementById('noBtn');
         const playfulComment = document.getElementById('playfulComment');
         let noBtnAttempt = 0;
+        let isMoving = false;
 
         const playfulComments = [
             "Wait, think about it! 🥺",
@@ -683,21 +695,36 @@
             }, 3000);
         }
 
-        noBtn.addEventListener('mouseenter', () => {
+        function moveNoButton() {
+            if (isMoving) return; // Prevent multiple simultaneous moves
+            
             if (noBtnAttempt < 10) {
+                isMoving = true;
+                
                 // Show playful comment
                 showComment(playfulComments[noBtnAttempt]);
                 
                 // Add moving class for smooth animation
                 noBtn.classList.add('moving');
                 
-                // Calculate random position within viewport
-                const maxX = window.innerWidth - noBtn.offsetWidth - 40;
-                const maxY = window.innerHeight - noBtn.offsetHeight - 40;
-                const minY = 100; // Keep it below the question
+                // Get button dimensions
+                const btnRect = noBtn.getBoundingClientRect();
+                const btnWidth = btnRect.width;
+                const btnHeight = btnRect.height;
                 
-                const x = Math.random() * maxX;
-                const y = Math.random() * (maxY - minY) + minY;
+                // Calculate safe boundaries
+                const padding = 20;
+                const maxX = window.innerWidth - btnWidth - padding;
+                const maxY = window.innerHeight - btnHeight - padding;
+                const minY = 150; // Keep it below the question and comment area
+                
+                // Generate random position
+                let x = Math.random() * (maxX - padding) + padding;
+                let y = Math.random() * (maxY - minY) + minY;
+                
+                // Ensure position is within bounds
+                x = Math.max(padding, Math.min(x, maxX));
+                y = Math.max(minY, Math.min(y, maxY));
                 
                 noBtn.style.position = 'fixed';
                 noBtn.style.left = x + 'px';
@@ -705,6 +732,12 @@
                 noBtn.style.transform = `rotate(${Math.random() * 20 - 10}deg)`;
                 
                 noBtnAttempt++;
+                
+                // Reset moving flag after animation
+                setTimeout(() => {
+                    isMoving = false;
+                    noBtn.classList.remove('moving');
+                }, 500);
             } else {
                 // Final attempt - button gives up
                 noBtn.classList.remove('moving');
@@ -714,13 +747,24 @@
                 noBtn.style.opacity = '0.5';
                 showComment("I knew you'd say yes eventually! Now click the YES button! 🎉");
             }
+        }
+
+        // Desktop: mouseenter event
+        noBtn.addEventListener('mouseenter', (e) => {
+            moveNoButton();
         });
 
-        // Remove moving class after animation
-        noBtn.addEventListener('transitionend', () => {
-            setTimeout(() => {
-                noBtn.classList.remove('moving');
-            }, 100);
+        // Mobile: touchstart event (before click happens)
+        noBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Prevent default touch behavior
+            moveNoButton();
+        });
+
+        // Additional click prevention for mobile
+        noBtn.addEventListener('click', (e) => {
+            if (noBtnAttempt < 10) {
+                e.preventDefault();
+            }
         });
 
         // Yes Button - Celebration
